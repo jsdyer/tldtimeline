@@ -72,7 +72,7 @@ def is_coolcode(tool):
             and tool["source"].rstrip("/") == f"https://github.com/jsdyer/{slug}")
 
 
-def render_page(page, tool, asset_prefix):
+def render_page(page, tool, asset_prefix, datasets=()):
     page = page.replace("{{ASSET_PREFIX}}", asset_prefix)
     for token, key in {"TITLE": "title", "DESCRIPTION": "description", "TOOL_ID": "id", "SOURCE_URL": "source"}.items():
         placeholder = "{{" + token + "}}"
@@ -93,7 +93,31 @@ def render_page(page, tool, asset_prefix):
         page = page.replace(placeholder, markup if on_coolcode else "")
     if re.search(r"\{\{[A-Z_]+\}\}", page):
         raise ValueError("Unresolved template placeholder in web/index.html")
-    return add_search_metadata(page, tool)
+    return add_search_metadata(page, tool, category="EducationalApplication", datasets=datasets)
+
+
+def edition_metadata(stage, tool):
+    if not is_coolcode(tool) or tool['id'] != 'tldtimeline':
+        return []
+    base = 'https://coolcode.ca' + tool['url']
+    editions = json.loads((stage / 'data/settings.json').read_text())['editions']
+    documents = []
+    for day in editions:
+        if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', day):
+            raise ValueError('Invalid edition date')
+        filename = 'data/' + day + '.json'
+        data = json.loads((stage / filename).read_text())
+        if data['edition'] != day or not data['rows']:
+            raise ValueError('Unexpected edition')
+        documents.append({
+            '@type': 'Dataset', '@id': base + '#edition-' + day,
+            'name': 'Top-level domain records and historical dates, ' + day,
+            'description': f"{len(data['rows']):,} active or retired IANA entries. Includes selected WHOIS creation dates, ICANN delegation dates and IANA change report links.",
+            'isBasedOn': [data['sources'][k] for k in ('iana','icann','root','reports')] + ['https://www.iana.org/whois'],
+            'distribution': {'@type': 'DataDownload', 'contentUrl': base + filename,
+                             'encodingFormat': 'application/json'},
+        })
+    return documents
 
 
 def build(root=ROOT):
@@ -115,7 +139,7 @@ def build(root=ROOT):
         if common and marker not in page:
             raise ValueError("Add the common-use-links marker to the main page")
         page = page.replace(marker, f'<nav aria-label="Common uses">{links}</nav>' if common else "")
-        index.write_text(render_page(page, tool, "./"), encoding="utf-8")
+        index.write_text(render_page(page, tool, "./", edition_metadata(stage, tool)), encoding="utf-8")
         for entry in common:
             directory = stage / entry["slug"]
             if directory.exists():

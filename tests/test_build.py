@@ -84,11 +84,12 @@ class BuildTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     build(self.root)
         manifest.write_text('[{"slug":"data","title":"Data","description":"Some data"}]')
-        (self.root / "web/data").mkdir()
+        (self.root / "web/data").mkdir(exist_ok=True)
         with self.assertRaisesRegex(ValueError, "collides"):
             build(self.root)
 
     def test_navigation_on_nested_pages_is_independent_of_counting(self):
+        self.edit(id="example", url="/example/", source="https://github.com/another-owner/example")
         folder = self.root / "web" / "records"
         folder.mkdir()
         for name, markup in {
@@ -112,6 +113,17 @@ class BuildTests(unittest.TestCase):
             self.assertNotIn("tool-metrics.js", text)
         self.assertIn('referrerpolicy="no-referrer"', (out / "index.html").read_text())
         self.assertNotIn("tool-finder.js", (out.parent / "index.html").read_text())
+
+    def test_dataset_metadata_follows_edition(self):
+        build(self.root)
+        site = self.root / 'dist'
+        doc = (site / 'index.html').read_text()
+        graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>',doc)[1])['@graph']
+        self.assertEqual(graph[0]['applicationCategory'], 'EducationalApplication')
+        date = json.loads((site / 'data/settings.json').read_text())['editions'][-1]
+        data = json.loads((site / 'data' / (date + '.json')).read_text())
+        self.assertIn(f"{len(data['rows']):,}", graph[-1]['description'])
+        self.assertTrue(graph[-1]['distribution']['contentUrl'].endswith(date + '.json'))
 
     def test_url_matches_tool_id(self):
         self.edit(url="/different/")
