@@ -1,4 +1,4 @@
-import {comparison,records,exact,monthName,pretty,calendar,earlyYears,filter,csv,format,days} from './model.mjs'
+import {comparison,records,exact,monthName,pretty,calendar,earlyYears,filter,csv,format,days,delegationYears,revocation,reportRange} from './model.mjs'
 const $=id=>document.getElementById(id)
 function el(tag,text,cls){
  const n=document.createElement(tag)
@@ -138,7 +138,19 @@ function run(data,cfg,params){
    file.append(entry)
   }
   if(r.created)event(pretty(r.created),'WHOIS creation',null,source.whois+r.key)
-  if(r.delegated)event(pretty(r.delegated),'ICANN delegation',null,source.icann)
+  if(r.delegated){
+   event(pretty(r.delegated),'ICANN delegation',null,source.icann)
+   const explore=anchor('Explore the endings delegated in '+r.delegated.slice(0,4)+' ↓',
+    '#'+new URLSearchParams({view:'retired',ending:r.key,edition:data.edition,left:state.A.key,right:state.B.key}))
+   // Following the same fragment twice does not dispatch another hashchange.
+   explore.onclick=()=>{
+    if(explore.hash===location.hash){
+     showYear(r)
+     $('retiredView').scrollIntoView({block:'start'})
+    }
+   }
+   file.append(explore)
+  }
   if(!r.created&&!r.delegated)file.append(el('p','No creation date or ICANN delegation date in this edition.'))
   if(r.created&&r.delegated){
    const delta=days(r.created,r.delegated)
@@ -220,6 +232,119 @@ function run(data,cfg,params){
   try{await navigator.clipboard.writeText(href);$('notice').textContent='Comparison link copied.'}
   catch{$('notice').replaceChildren('Copy this link · ',anchor(href,href))}
  }
+ // The status belongs to the whole edition, even when browsing an earlier year.
+ const years=delegationYears(round)
+ const shortcuts=(cfg.spotlights||[]).map(k=>byKey.get(k)).filter(r=>r?.delegated)
+ const file=$('reportCard'),member=$('member')
+ let current
+ function describe(r){
+  current=r
+  const report=revocation(r)
+  const name=el('h3')
+  name.append(bidi(r))
+  const status=anchor(r.status+' in IANA ↗',url(r.key))
+  const top=el('div',undefined,'row')
+  top.append(name,status)
+  function marker(date,link){
+   const row=el('div',undefined,'marker')
+   row.append(el('strong',pretty(date)),link)
+   return row
+  }
+  file.replaceChildren(top,marker(r.delegated,anchor('ICANN delegation ↗',source.icann)))
+  if(report){
+   const interval=el('span',unit(report.interval,'day')+' later','interval')
+   file.append(interval,marker(report.date,anchor('Revocation report ↗','https://www.iana.org'+report.path)))
+  }else if(r.status==='Active'){
+   file.append(marker(data.edition,anchor('Active in root file ↗',source.root)))
+  }else{
+   file.append(el('p','No single matching revocation report in this edition.'))
+  }
+  for(const b of document.querySelectorAll('#retiredView [data-name]'))b.setAttribute('aria-pressed',String(b.dataset.name===r.key))
+  $('yearLink').href='#'+new URLSearchParams({view:'retired',ending:r.key,edition:data.edition})
+  $('yearLink').replaceChildren('Link to ',bidi(r))
+ }
+ function showYear(r){
+  stop()
+  const year=r.delegated.slice(0,4)
+  const group=years.find(g=>g.year===year)
+  $('classYear').textContent=year
+  $('classShare').textContent=format(group.Retired.length)+' of '+format(group.entries.length)+' retired · '+group.percent.toFixed(1)+'%'
+  for(const b of $('cohorts').children)b.setAttribute('aria-pressed',String(b.dataset.year===year))
+  for(const b of $('roster').children){
+   const label=b.dataset.status,rows=group[label]
+   b.textContent=label+' · '+format(rows.length)
+   b.disabled=!rows.length
+   b.setAttribute('aria-pressed',String(label===r.status))
+   b.onclick=()=>{if(current.status!==label)showYear(rows[0])}
+  }
+  member.replaceChildren(...group[r.status].map(item=>new Option(label(item)+(item.idn?' / '+item.key:''),item.key)))
+  member.value=r.key
+  $('inspect').textContent='See '+format(group[r.status].length)+' '+r.status.toLowerCase()+' ↓'
+  describe(r)
+ }
+ $('cohorts').replaceChildren(...years.map(g=>{
+  const first=shortcuts.find(r=>g.Retired.includes(r))||g.Retired[0]||g.Active[0]
+  const choose=button('',()=>{
+   showYear(first)
+   if(matchMedia('(max-width: 760px)').matches){
+    $('file').scrollIntoView({block:'start'})
+    member.focus({preventScroll:true})
+   }
+  })
+  const track=el('span',undefined,'shareBar'),share=el('i')
+  share.style.width=g.percent+'%'
+  track.append(share)
+  choose.dataset.year=g.year
+  choose.title=g.year+' · '+g.percent.toFixed(1)+'% retired'
+  choose.setAttribute('aria-label',g.year+' · '+g.Retired.length+' of '+g.entries.length+' retired, '+g.percent.toFixed(1)+'%')
+  choose.append(el('strong',g.year),track,el('span',format(g.Retired.length)+' / '+format(g.entries.length)))
+  return choose
+ }))
+ $('spotlights').replaceChildren(...shortcuts.map(r=>{
+  const b=button('',()=>showYear(r))
+  b.append(bidi(r))
+  b.dataset.name=r.key
+  return b
+ }))
+ const gaps=reportRange(round)
+ $('gaps').hidden=!gaps
+ $('extremes').replaceChildren()
+ if(gaps){
+  $('gapScope').textContent='Delegation to report · '+format(gaps.count)+' matches across all years'
+  for(const [title,{item,report}]of [['Shortest',gaps.shortest],['Longest',gaps.longest]]){
+   const b=button('',()=>{
+    showYear(item)
+    $('file').scrollIntoView({block:'nearest'})
+    member.focus({preventScroll:true})
+   })
+   b.dataset.name=item.key
+   b.append(title+' · ',bidi(item),' · '+unit(report.interval,'day'))
+   $('extremes').append(b)
+  }
+ }
+ $('roster').replaceChildren(...['Retired','Active'].map(status=>{
+  const b=el('button')
+  b.dataset.status=status
+  return b
+ }))
+ $('yearScope').replaceChildren('ICANN lists ',anchor(format(round.length)+' delegations',source.icann),
+  ' from this round. On '+pretty(data.edition)+', IANA listed ',
+  anchor(format(round.filter(r=>r.status==='Retired').length)+' as retired',source.iana),
+  '. Pick a year or a name. An ending like .shaw is separate from shaw.ca, which uses .ca.')
+ member.onchange=()=>describe(byKey.get(member.value))
+ $('place').onclick=()=>pick('A',current,true)
+ $('inspect').onclick=()=>{
+  reset()
+  kind.value='round'
+  $('directoryYear').value=current.delegated.slice(0,4)
+  $('status').value=current.status
+  search()
+  $('directory').scrollIntoView({block:'start'})
+  $('q').focus({preventScroll:true})
+ }
+ $('directoryYear').replaceChildren(new Option('All years',''),...years.map(g=>new Option(g.year,g.year)))
+ const initial=byKey.get(params.get('ending'))
+ showYear(initial?.delegated?initial:shortcuts[0]||round.find(r=>r.status==='Retired')||round[0])
  const kind=$('kind')
  kind.replaceChildren(...[new Option('All groups',''),new Option('2012 round','round'),new Option('Internationalized','idn')])
  for(const k of [...new Set(list.map(v=>v.kind))].sort())kind.add(new Option(k,k))
@@ -239,6 +364,8 @@ function run(data,cfg,params){
    const time=el('span',undefined,'dates')
    if(r.created)time.append(el('span','Created · '+pretty(r.created)))
    if(r.delegated)time.append(el('span','Delegated · '+pretty(r.delegated)))
+   const report=revocation(r)
+   if(report)time.append(anchor('Revocation report · '+pretty(report.date)+' ↗','https://www.iana.org'+report.path))
    if(!r.created&&!r.delegated)time.append(el('span','No comparable date'))
    const buttons=el('div',undefined,'assign')
    for(const side of ['A','B']){
@@ -254,23 +381,23 @@ function run(data,cfg,params){
  }
  function search(){
   state.page=0
-  found=filter(list,$('q').value,kind.value,$('status').value,$('sort').value)
+  found=filter(list,$('q').value,kind.value,$('status').value,$('sort').value,$('directoryYear').value)
   $('total').textContent=format(found.length)+' of '+format(list.length)+' endings'
   $('sortNote').textContent='Created = WHOIS record. Delegated = ICANN 2012 round. Missing dates sort last.'
   $('download').disabled=found.length===0
   paginate()
  }
- for(const id of ['q','kind','status','sort'])$(id).oninput=search
+ for(const id of ['q','kind','directoryYear','status','sort'])$(id).oninput=search
  for(const [id,step]of [['back',-1],['more',1]])$(id).onclick=()=>{
   state.page+=step;paginate();$('results').scrollIntoView({block:'start'});$('results').querySelector('a')?.focus({preventScroll:true})
  }
  function reset(){
-  for(const id of ['q','kind','status'])$(id).value=''
+  for(const id of ['q','kind','directoryYear','status'])$(id).value=''
   $('sort').selectedIndex=0;search()
  }
  $('reset').onclick=reset
  $('download').onclick=()=>{
-  const object=URL.createObjectURL(new Blob([csv(found)],{type:'text/csv;charset=utf-8'}))
+  const object=URL.createObjectURL(new Blob([csv(found,data.edition)],{type:'text/csv;charset=utf-8'}))
   const download=anchor('',object)
   download.download='tld-timeline-'+data.edition+'.csv';download.click()
   setTimeout(()=>URL.revokeObjectURL(object),3000)
@@ -284,8 +411,8 @@ function run(data,cfg,params){
  jump(annual.some(v=>v.stamp===requested)?requested:params.get('month')||cfg.month)
  compare();reset()
  $('loaded').hidden=false;$('error').textContent=''
- const section=params.get('view')==='wave'?'wave':params.has('left')?'compare':location.hash.slice(1)
- if(['compare','directory','notes','wave'].includes(section))$(section).scrollIntoView({block:'start'})
+ const section=params.get('view')==='retired'?'retiredView':params.get('view')==='wave'?'wave':params.has('left')?'compare':location.hash.slice(1)
+ if(['compare','directory','notes','wave','retiredView'].includes(section))$(section).scrollIntoView({block:'start'})
 }
 function fail(e){$('error').textContent='Unable to load this edition. Reload the page to try again.';console.error(e)}
 async function start(){

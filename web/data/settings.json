@@ -2,6 +2,7 @@
   "editions":["2026-12-24"],
   "month":"2014-04",
   "pageSize":15,
+  "spotlights":["shaw","rogers","fido","intel"],
   "milestones":[
     {"keys":["arpa","gov","edu","com","mil","org"],"when":"Oct 1984","event":"Proposal","text":"RFC 920 sketched out this ending. It described .arpa as temporary.","source":"https://www.rfc-editor.org/rfc/rfc920.html"},
     {"keys":["com"],"when":"Mar 15, 1985","event":"First registration","text":"Symbolics.com became the first second-level name under .com.","source":"https://www.icann.org/en/blogs/details/celebrating-the-rise-of-the-modern-internet-the-first-dot-com-domain-name-turns-30-16-3-2015-en"},

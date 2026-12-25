@@ -1,9 +1,9 @@
 # TLD Timeline
 
-[Compare .quebec and .xyz](https://coolcode.ca/tldtimeline/#left=quebec&right=xyz&month=2014-04) · [Data](web/data/2026-12-24.json) · [Edition configuration](config/edition.json)
+[Compare .quebec and .xyz](https://coolcode.ca/tldtimeline/#left=quebec&right=xyz&month=2014-04) · [What happened to .shaw?](https://coolcode.ca/tldtimeline/#view=retired&ending=shaw&edition=2026-12-24) · [Data](web/data/2026-12-24.json) · [Edition configuration](config/edition.json)
 
 <!-- coolcode:guide -->
-Compare .quebec with .xyz. ICANN lists their delegations 56 days apart. Open April 2014 to see which other endings arrived that month. Then try .ca and .com and check the gaps between their WHOIS records and their first registrations.
+Compare .quebec and .xyz, delegated 56 days apart. Then open Retired endings and pick .shaw. Of the 340 endings delegated in 2016, 77 had retired by December 24, 2026. Try .rogers or .fido to see two that stayed active.
 <!-- /coolcode:guide -->
 
 ## Reading the timeline
@@ -11,6 +11,14 @@ Compare .quebec with .xyz. ICANN lists their delegations 56 days apart. Open Apr
 Each top-level domain has several possible dates. The comparison uses ICANN’s delegation date where both names appear in its 2012 expansion list. Otherwise it uses IANA WHOIS creation dates if both are available. There is no day count between unlike events. The early view includes 311 active TLDs with creation dates through 2012, excluding any retired names. The expansion replay totals recorded delegations, including domains that later retired. Counts for a past month describe that month’s additions, with retirement status from the chosen edition. They do not measure registrations or the total size of the root zone at that time.
 
 The December 24, 2026 edition includes 1,590 active or retired records, 1,235 ICANN delegation dates, 338 WHOIS creation dates and 1,639 change reports. All 1,435 active records match the IANA root file. Of 155 retired records, 134 are on the ICANN list. The edition retains historical test domains. Reserved and eligible entries are excluded. It has 23 entries without a comparable creation or delegation date.
+
+## Which endings retired?
+
+Pick a delegation year, switch between retired and active endings, then choose any member of the group. Each bar represents one year’s ICANN delegations. Its striped share is the percentage marked retired in the selected IANA edition. The 21 retired labels outside the ICANN list still appear in the full directory. Later groups have had less time to retire, and 2021 and 2022 each have only one entry.
+
+ICANN delegated .shaw on March 22, 2016. IANA published its [revocation report](https://www.iana.org/reports/tld-transfer/20240709-shaw) on July 9, 2024, 3,031 days later. This concerns the top-level ending .shaw. A name like shaw.ca belongs to .ca. Use the shortcuts below the chart to compare the shortest and longest intervals in this edition, [.orientexpress](https://coolcode.ca/tldtimeline/#view=retired&ending=orientexpress&edition=2026-12-24) at 293 days and [.goo](https://coolcode.ca/tldtimeline/#view=retired&ending=goo&edition=2026-12-24) at 3,993 days.
+
+The interval requires a retired record with an ICANN delegation date and exactly one IANA revocation report on or after that date. The report date may differ from the day of removal. These dates alone establish neither a website’s lifespan nor a reason for retirement. Use **See 77 retired** with .shaw selected to open the corresponding directory. The CSV contains the full selection across all result pages, including edition, revocation report date, days between the two records and IANA record link. Missing intervals stay blank.
 
 ## Data and limits
 
@@ -23,7 +31,7 @@ The December 24, 2026 edition includes 1,590 active or retired records, 1,235 IC
 
 ## Expand or customize
 
-The app and tests build offline. Change example pairs in config/edition.json before a new import. Edit web/data/settings.json to add dated source notes or change the initial month and page size. New domains from a compatible edition appear automatically. Earlier data remain selectable. A link can include left, right (DNS labels without dots), month (YYYY-MM) or year (YYYY), edition (YYYY-MM-DD), and view (wave or compare).
+The app and tests build offline. Change example pairs in config/edition.json before a new import. Edit web/data/settings.json to add dated source notes or change the initial month and page size. To feature another ending, append its lowercase ASCII DNS label without a dot to `spotlights`, for example `"quebec"`. The first available label opens by default. Each edition supplies its own years, counts and menus. Earlier data remain selectable. A link can include left, right (DNS labels without dots), month (YYYY-MM) or year (YYYY), edition (YYYY-MM-DD), and view (wave or compare). Use `#view=retired&ending=shaw` to open an ending in the latest edition. The link next to the chart title includes the exact edition.
 
 For a fresh edition set the date to the actual capture date, then use a new cache outside the repository. Use Python 3.11 or later, curl and Node 22 or later. The command below stores only the public source tables and short date pairs. It pauses between WHOIS checks, stops on network errors and resumes in the same cache. Check any changed coverage totals or missing dates against the source documents before updating expected values in the config. Never replace the prior edition. The importer validates all inputs before writing the new file.
 
@@ -42,4 +50,4 @@ python3 tests/browser_smoke.py
 python3 -m http.server -d dist 8000
 ```
 
-Check both comparison modes, non-Latin labels, mobile, the empty-month control and the CSV before committing reviewed changes to main. Keep the generated dist directory, browser screenshots and raw source caches out of Git. Pages builds and deploys from main. Check the live tool and the links in the CoolCode catalogue, search, visual gallery, datasets and old-web guide. This historical edition uses no recurring job.
+Check both comparison modes, non-Latin labels, mobile, the empty-month control, the retirement chart and its filtered CSV before committing reviewed changes to main. Keep the generated dist directory, browser screenshots and raw source caches out of Git. Pages builds and deploys from main. In the catalogue repository, follow the [tool lifecycle](https://github.com/jsdyer/jsdyer.github.io/blob/main/docs/tool-lifecycle.md), including the guide import with `python3 scripts/sync_guides.py --tool tldtimeline` and README regeneration with `python3 scripts/sync_readme.py`. Check the live tool and the links in the CoolCode catalogue, search, visual gallery, datasets and old-web guide. This historical edition uses no recurring job.

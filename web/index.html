@@ -37,7 +37,7 @@
   </div>
  </div>
  {{COMMITMENTS}}
- <nav class="tabs" aria-label="On this page"><a href="#compare">Compare</a><a href="#wave">Replay the rollout</a><a href="#directory">Find a domain</a><a href="#notes">Method</a></nav>
+ <nav class="tabs" aria-label="On this page"><a href="#compare">Compare</a><a href="#wave">Replay the rollout</a><a href="#retiredView">Retired endings</a><a href="#directory">Find a domain</a><a href="#notes">Method</a></nav>
  <noscript>Turn on JavaScript to compare dates and filter the directory.</noscript>
  <p id="error" role="alert"></p>
  <div id="loaded" hidden>
@@ -85,12 +85,42 @@
    <p id="monthNote"></p>
    <div id="cloud" class="chips"></div>
   </section>
+  <section id="retiredView" aria-labelledby="retiredTitle">
+   <div class="sectionTitle">
+    <div><div class="index">03 / The 2012 application round</div><h2 id="retiredTitle">Which endings retired?</h2></div>
+    <a id="yearLink">Link to this ending</a>
+   </div>
+   <p id="yearScope"></p>
+   <div class="chips" id="spotlights" role="group" aria-label="Featured domain histories"></div>
+   <div id="yearBook">
+    <article id="file">
+     <div class="row"><h3 id="classYear"></h3><strong id="classShare"></strong></div>
+     <div id="roster" role="group" aria-label="Choose a status"></div>
+     <label>Pick an ending<select id="member"></select></label>
+     <div id="reportCard" aria-live="polite"></div>
+     <div id="yearActions">
+      <button id="inspect">Open directory ↓</button><button id="place">Compare in A ↑</button>
+     </div>
+    </article>
+    <div id="yearChart">
+     <div class="row" id="key"><span>Delegated</span><span>Retired / all</span></div>
+     <div id="cohorts" role="group" aria-label="Pick a delegation year"></div>
+     <div id="legend"><span>Retired</span><span>Active</span></div>
+    </div>
+   </div>
+   <p class="small" id="yearNote">Each bar represents 100% of one year’s delegations. Later groups have had less time to retire. The day count ends at IANA’s revocation report. It tells us neither how long a website operated nor why the ending retired.</p>
+   <div id="gaps" class="chips" hidden>
+    <strong id="gapScope"></strong>
+    <div id="extremes" class="chips" role="group" aria-labelledby="gapScope"></div>
+   </div>
+  </section>
   <section id="directory">
-   <div class="sectionTitle"><div><div class="index">03 / IANA directory</div><h2>Find an ending</h2></div><button id="download">Export matches · CSV</button></div>
+   <div class="sectionTitle"><div><div class="index">04 / IANA directory</div><h2>Find an ending</h2></div><button id="download">Export matches · CSV</button></div>
    <p>Search by name, script or DNS spelling. Pick A or B to send an entry to the comparison above.</p>
    <div id="filters">
     <label>Search<input id="q" type="search" spellcheck="false" placeholder="Try .ca, Arabic or .游戏" maxlength="2048"></label>
     <label>Group<select id="kind"><option value="">All groups</option><option value="round">2012 round</option><option value="idn">Internationalized</option></select></label>
+    <label>Delegated<select id="directoryYear"></select></label>
     <label>Status<select id="status"><option value="">All statuses</option><option>Active</option><option>Retired</option></select></label>
     <label>Sort<select id="sort"><option value="name">A–Z · DNS</option><option value="early">Created ↑</option><option value="recent">Created ↓</option><option value="old">Delegated ↑</option><option value="new">Delegated ↓</option></select></label>
    </div>
@@ -106,7 +136,7 @@
    <p>The early timeline groups active names by WHOIS creation year through 2012. It omits names that have disappeared. The expansion chart counts delegations in the <a id="delegations">ICANN 2012 application round</a> by month. The running total includes later retirements. “Now retired” means endings in that month marked retired in the selected edition. Earlier dates use <a href="https://www.iana.org/whois">IANA WHOIS</a> record creation when available. A January 1 date may be a conventional registry date.</p>
    <p>The <a id="reports">IANA reports index</a> dates announcements separately. This selection covers modern reports with a single domain in the URL and a matching label in the title. Multiple reports may concern one name. The index can contain reports on later delegations outside ICANN’s table.</p>
    <p>The <a id="database">IANA Root Zone Database</a> supplies the status and script. The <a id="root">root file</a> confirms active entries. Internationalized names have a Unicode display label and a DNS form starting with xn--. Active status alone tells you nothing about registration availability.</p>
-   <p>Searches and address parsing run on your device. Links share the two public endings, month and edition. The tool never visits the sites you enter. <a id="raw" download>Download this edition · JSON</a></p>
+   <p>Searches and address parsing run on your device. Links share public endings, the selected view, period and edition. The tool never visits the sites you enter. <a id="raw" download>Download this edition · JSON</a></p>
   </section>
  </div>
  <!-- common-use-links -->

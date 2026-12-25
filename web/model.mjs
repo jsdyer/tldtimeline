@@ -43,21 +43,25 @@ export function calendar(list){
  }
  return months
 }
-export function filter(list,query,kind,status,order){
+export function filter(list,query,kind,status,order,delegatedYear=''){
  const term=query.trim().toLowerCase().normalize('NFC').replace(/^\./,'')
  const key=term.includes('.')?address(term):''
  const found=list.filter(r=>(!term||r.search.includes(term)||r.key===key)&&
-  (!status||r.status===status)&&(!kind||r.kind===kind||kind==='idn'&&r.idn||kind==='round'&&r.delegated))
+  (!delegatedYear||r.delegated?.slice(0,4)===delegatedYear)&&(!status||r.status===status)&&(!kind||r.kind===kind||kind==='idn'&&r.idn||kind==='round'&&r.delegated))
  if(['recent','early','old','new'].includes(order)){
   const field=['old','new'].includes(order)?'delegated':'created'
   found.sort((a,b)=>a[field]&&b[field]?a[field].localeCompare(b[field])*(['recent','new'].includes(order)?-1:1):Number(Boolean(b[field]))-Number(Boolean(a[field])))
  }
  return found
 }
-export function csv(list){
+export function csv(list,edition=''){
  const row=values=>values.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')
- return [row(['ASCII ending','Display ending','IANA category','IANA status','Script','WHOIS created','ICANN delegated (2012 round)','IANA report links']),
-  ...list.map(r=>row([r.key,r.display,r.kind,r.status,r.script,r.created,r.delegated,r.reports.map(a=>'https://www.iana.org'+a[2]).join(' ')]))].join('\r\n')+'\r\n'
+ return [row(['ASCII ending','Display ending','IANA category','IANA status','Script','WHOIS created','ICANN delegated (2012 round)','IANA report links','Edition','Revocation report','Days from delegation to report','IANA record']),
+  ...list.map(r=>{
+   const report=revocation(r)
+   return row([r.key,r.display,r.kind,r.status,r.script,r.created,r.delegated,
+    r.reports.map(a=>'https://www.iana.org'+a[2]).join(' '),edition,report?.date,report?.interval,'https://www.iana.org/domains/root/db/'+r.key])
+  })].join('\r\n')+'\r\n'
 }
 
 // This is a historical view of surviving records, not a reconstruction of the root on that day.
@@ -73,4 +77,39 @@ export function earlyYears(list,endYear=2012){
   years.push({stamp:String(year),entries,total,countries:entries.filter(v=>v.kind==='Country Code').length,idn:entries.filter(v=>v.idn).length})
  }
  return years
+}
+
+// Group by the original delegation, regardless of when a later notice appeared.
+// Only the edition status determines whether an ending counts as retired.
+export function delegationYears(list){
+ const years=new Map()
+ for(const item of list){
+  if(!item.delegated)continue
+  const year=item.delegated.slice(0,4)
+  if(!years.has(year))years.set(year,{year,entries:[],Active:[],Retired:[]})
+  const group=years.get(year)
+  group.entries.push(item)
+  group[item.status].push(item)
+ }
+ return [...years.values()].sort((a,b)=>a.year.localeCompare(b.year)).map(group=>{
+  for(const key of ['Active','Retired'])group[key].sort((a,b)=>a.key.localeCompare(b.key))
+  return {...group,percent:100*group.Retired.length/group.entries.length}
+ })
+}
+
+// A report date can differ from the day of a technical change. Never treat a
+// transfer as a retirement or guess which event to use in a repeated history.
+export function revocation(item){
+ if(!item.delegated||item.status!=='Retired')return null
+ const reports=item.reports.filter(r=>r[1]==='Revocation')
+ if(reports.length!==1||reports[0][0]<item.delegated)return null
+ const [date,,path]=reports[0]
+ return {date,path,interval:days(item.delegated,date)}
+}
+
+export function reportRange(list){
+ const pairs=list.map(item=>({item,report:revocation(item)})).filter(p=>p.report)
+ pairs.sort((a,b)=>a.report.interval-b.report.interval||a.item.key.localeCompare(b.item.key))
+ if(!pairs.length||pairs[0].report.interval===pairs.at(-1).report.interval)return null
+ return {count:pairs.length,shortest:pairs[0],longest:pairs.at(-1)}
 }

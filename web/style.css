@@ -193,3 +193,63 @@ footer{border-top:var(--line)}
 #period{margin:16px 0 12px}
 #period button{font-family:inherit}
 @media(min-width:1100px){#examples button{padding:8px 9px;font-size:13px}}
+
+/* Leaving the root */
+#retiredView{padding:4px 0 16px}
+#yearLink{font-weight:700;font-size:15px;overflow-wrap:anywhere}
+#spotlights{margin:16px 0}
+#retiredView .chips button[aria-pressed=true]{background:var(--ink);color:var(--mint)}
+#gaps{margin-top:18px;font-size:15px;gap:10px 16px}
+#yearBook{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:18px;grid-template-areas:"chart file"}
+#yearChart,#file{min-width:0;border-radius:16px;padding:20px}
+#yearChart{grid-area:chart;background:#ffffff91;border:1px solid #9998c1}
+#key,#legend{font:700 14px/1.4 var(--mono)}
+#key{padding:0 10px}
+#cohorts{display:grid;gap:2px;margin:7px 0 12px}
+#cohorts button{display:grid;grid-template-columns:auto 1fr 8ch;align-items:center;gap:12px;padding:5px 9px;text-align:right;min-height:38px;border:1px solid transparent;background:transparent;font:600 15px var(--mono)}
+#cohorts button[aria-pressed=true]{background:var(--ink);color:white}
+#cohorts button:hover:not([aria-pressed=true]){background:var(--lilac);border-color:var(--ink);color:var(--ink)}
+.shareBar{height:16px;display:flex;border:1px solid var(--ink);border-radius:4px;overflow:hidden;background:var(--mint)}
+#cohorts button[aria-pressed=true] .shareBar{border-color:white}
+.shareBar i,#legend span:first-child:before{background:repeating-linear-gradient(-45deg,#ffae70 0 3px,#a54817 3px 5px)}
+#legend{display:flex;justify-content:center;gap:23px}
+#legend span{display:flex;gap:7px;align-items:center}
+#legend span:before{content:'';width:14px;height:14px;background:var(--mint);border:1px solid var(--ink);border-radius:3px}
+#file{grid-area:file;display:flex;flex-direction:column;gap:16px;background:var(--ink);color:#fff;scroll-margin-top:14px}
+#file .row{gap:6px}
+#file h3{font:700 29px/1.15 var(--mono);letter-spacing:-.055em}
+#classShare{color:var(--coral)}
+#roster,#yearActions{display:flex;gap:9px;flex-wrap:wrap}
+#file button{flex:1 1 auto;font-size:14px;color:white;background:transparent;border:1px solid #888fbb}
+#file button:hover:not(:disabled),#file button[aria-pressed=true]{color:var(--ink);background:var(--mint);border-color:transparent}
+#file button[data-status=Retired][aria-pressed=true]{background:var(--coral)}
+#file :focus-visible{outline-color:var(--coral)}
+#file select{color:var(--ink);font:700 17px var(--mono);border:none;min-height:43px}
+#reportCard{flex:1 0 auto;display:flex;flex-direction:column;gap:10px;padding:16px 19px;border-radius:10px;background:var(--lilac);color:var(--ink);font-size:15px;overflow-wrap:anywhere}
+#reportCard h3{font-size:clamp(25px,3vw,36px)}
+#reportCard .row{border-bottom:1px solid #aaa5cf;padding-bottom:10px;margin-bottom:5px}
+#reportCard a{font-weight:650;font-size:14px;color:var(--ink)}
+#reportCard :focus-visible{outline-color:#4138a1}
+.marker{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.marker strong{font:700 16px/1.4 var(--mono)}
+.interval{border-left:2px dotted #7464b8;padding-left:12px;font:700 14px/1.5 var(--mono);margin-left:7px;color:#4c478b}
+#yearNote{max-width:96ch;color:#464268;font:400 14px/1.5 system-ui,sans-serif}
+.directoryRow .dates a{font:14px/1.55 var(--mono)}
+@media(min-width:861px){#filters{grid-template-columns:1.26fr 1fr .8fr .85fr 1fr}}
+@media(max-width:930px){#yearChart,#file{padding:14px}#cohorts button{gap:7px}}
+@media(max-width:760px){
+ #yearBook{grid-template-columns:minmax(0,1fr);grid-template-areas:"file" "chart";gap:12px}
+ #file{gap:12px}
+ #cohorts button{min-height:44px}
+ #file select{font-size:16px}
+ #reportCard{padding:12px}
+ #yearActions button{padding-inline:10px}
+}
+@media print{
+ #retiredView{break-inside:avoid}
+ #cohorts button{display:grid;color:black!important;background:white!important}
+ #cohorts button[aria-pressed=true]{border:1px solid black}
+ #file,#file h3,#file strong,#yearNote{color:black;background:white}
+ #file label,#spotlights,#gaps{display:none}
+ #yearChart,#legend,#reportCard{print-color-adjust:exact}
+}
